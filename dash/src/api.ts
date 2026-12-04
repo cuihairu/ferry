@@ -367,6 +367,7 @@ export interface User {
   status?: 'active' | 'expired' | 'limited' | 'disabled'
   expired?: boolean
   limited?: boolean
+  plan_id?: number // subscribed plan (F-9608); 0 = plan-less
 }
 
 /** NodeShare is a single-node share link (P1-9). */
@@ -1326,6 +1327,71 @@ export function updateCoupon(id: number, input: CouponInput): Promise<CouponRow>
 
 export function deleteCoupon(id: number): Promise<{ ok: boolean }> {
   return del(`/api/coupons/${id}`)
+}
+
+// ---- Plans (F-9608: sellable package templates) ----
+// A plan is a template of quota/limit fields applied to users in bulk; 0 = unlimited
+// follows the user-surface convention. Apply copies the limits onto each listed
+// user and re-binds plan_id, so the plan-scoped delivery filters follow the switch.
+
+export interface PlanRow {
+  id: number
+  name: string
+  note: string
+  enabled: boolean
+  quota_bytes: number
+  reset_cycle: string // none | day | week | month
+  expires_days: number // 0 = keep the user's expiry untouched
+  bw_up_mbps: number
+  bw_down_mbps: number
+  device_limit: number
+  ip_limit: number
+  created_at: string
+  updated_at: string
+}
+
+export interface PlanInput {
+  name?: string
+  note?: string
+  enabled?: boolean
+  quota_bytes?: number
+  reset_cycle?: string
+  expires_days?: number
+  bw_up_mbps?: number
+  bw_down_mbps?: number
+  device_limit?: number
+  ip_limit?: number
+}
+
+export interface PlanApplyResult {
+  user_id: number
+  ok: boolean
+  error?: string
+}
+
+export interface PlanApplyResponse {
+  applied: number
+  results: PlanApplyResult[]
+}
+
+export function getPlans(): Promise<{ plans: PlanRow[] }> {
+  return get('/api/plans')
+}
+
+export function createPlan(input: PlanInput): Promise<PlanRow> {
+  return post('/api/plans', input)
+}
+
+export function updatePlan(id: number, input: PlanInput): Promise<PlanRow> {
+  return put(`/api/plans/${id}`, input)
+}
+
+export function deletePlan(id: number): Promise<{ deleted: boolean }> {
+  return del(`/api/plans/${id}`)
+}
+
+export function applyPlan(id: number, userIds: number[]): Promise<PlanApplyResponse> {
+  return post(`/api/plans/${id}/apply`, { user_ids: userIds })
 }
 
 // ---- Cost reference library (E-31, plan and cost design §4) ----

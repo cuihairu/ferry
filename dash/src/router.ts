@@ -15,6 +15,7 @@ export const router = createRouter({
     { path: '/nodes', component: () => import('./views/NodesView.vue') },
     { path: '/users', component: () => import('./views/UsersView.vue') },
     { path: '/cards', component: () => import('./views/CardsView.vue') },
+    { path: '/plans', component: () => import('./views/PlansView.vue') },
     { path: '/payments', component: () => import('./views/ReconcileView.vue') },
     { path: '/promos', component: () => import('./views/PromosView.vue') },
     { path: '/admins', component: () => import('./views/AdminsView.vue') },

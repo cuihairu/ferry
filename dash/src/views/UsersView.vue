@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { get, post, put, del, type User, type UserTemplate } from '../api'
+import { get, post, put, del, type User, type UserTemplate, type PlanRow } from '../api'
 import { GB, quotaText, formatDate } from '../utils/format'
 
 // P0-15: user table + create/edit dialog + subscription link copy and reset.
 
 const users = ref<User[]>([])
+const plans = ref<PlanRow[]>([])
 const loading = ref(false)
+
+// Plan names for the table's plan column (F-9608); failures fall back to "#<id>".
+const planName = (id: number): string => plans.value.find((p) => p.id === id)?.name ?? `#${id}`
 
 async function load() {
   loading.value = true
   try {
     users.value = await get<User[]>('/api/users')
+    const res = await get<{ plans: PlanRow[] }>('/api/plans').catch(() => ({ plans: [] as PlanRow[] }))
+    plans.value = res.plans
   } catch (e) {
     ElMessage.error(String(e))
   } finally {
@@ -275,6 +281,12 @@ async function onImportFile(ev: Event) {
       </el-table-column>
       <el-table-column label="配额" width="110">
         <template #default="{ row }">{{ quotaText(row.quota_bytes) }}</template>
+      </el-table-column>
+      <el-table-column label="套餐" width="120">
+        <template #default="{ row }">
+          <span v-if="row.plan_id">{{ planName(row.plan_id) }}</span>
+          <span v-else style="color: var(--ferry-text-subtle)">—</span>
+        </template>
       </el-table-column>
       <el-table-column label="带宽" width="110">
         <template #default="{ row }">{{ bwText(row) }}</template>

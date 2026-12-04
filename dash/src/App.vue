@@ -49,6 +49,7 @@ function doLogout() {
         <el-menu-item index="/users">用户</el-menu-item>
         <el-menu-item index="/admins">管理员</el-menu-item>
         <el-menu-item index="/cards">卡密</el-menu-item>
+        <el-menu-item index="/plans">套餐</el-menu-item>
         <el-menu-item index="/payments">对账</el-menu-item>
         <el-menu-item index="/promos">促销</el-menu-item>
         <el-menu-item index="/cost">成本</el-menu-item>
