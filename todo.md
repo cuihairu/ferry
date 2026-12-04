@@ -2709,12 +2709,13 @@ External Client
     - 备注（F-9605 | 已落地，原「合成 UA 无 fixture」过期）：F-1129 已关（5c80be0 TestSubscriptionUARealClients：9 个真实版本 UA 按客户端自身消费方式严格解析——v2ray base64 行/clash KnownFields 严格 YAML/sing-box outbounds 形状+Content-Type）；e2e 层补真 HTTP 三态 UA（F-2046/2047）。
 -   [x] `F-9606` 完成订阅权限过滤。（依赖：F-1143、F-1144；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9606 | 已落地，原「plan 0 命中」过期）：用户级可用门 UserActive+配额降档+设备/IP 限制照旧；套餐过滤=sub.go:115 `plan_id = 0 OR plan_id = ?`（User.PlanID × Node.PlanID，F-1142）+PathGroup/Policy 过滤（F-1143/1144 均已关）。
-    - 待补（F-9606 | 部分：用户级可用门 sub.UserActive(availability.go:11-22, sub.go:70)+配额降档 quota.ActiveAction→LowCost(sub.go:88-102, quota/link.go:107-114)+设备/IP 限制(subDeviceCheck sub.go:56-59)；无套餐/权限过滤——sub+handler/sub.go 内 plan/tier/套餐/permission 0 命中，storage.User.Plan(models.go:496) 是节点机型非订阅套餐（F-1143/1144 区）。）
 -   [ ] [BLOCKED] `F-9607` 完成流量记账可靠性。（依赖：F-1251；完成条件：需求落地+测试绿+证据行；触发条件：F-1251 落地——幂等去重已实现（F-1250 关），残项仅补报）
+    - 待补（F-9606 | 部分（2026-12-05 复核修正：原「无套餐/权限过滤 … 0 命中」陈述已过时——grep 面是 internal/sub（该目录无 sub.go），交付过滤实际在 handler/sub.go）：用户级可用门 sub.UserActive(availability.go:11-22, handler/sub.go:107)+配额降档 quota.ActiveAction→LowCost(handler/sub.go:183-196, quota/link.go)+设备/IP 限制(subDeviceCheck handler/sub.go:93)；套餐/线路权限过滤已落地——套餐=handler/sub.go:115 `(plan_id = 0 OR plan_id = ?)`（User.PlanID × Node.PlanID，F-1142）+策略=policy.Resolve/ApplyConstraints(handler/sub.go:127-132，F-0282)+线路组=pathhealth.ResolveGroupPath(handler/sub.go:142-143，F-0270)（F-1143/1144 区均已关）。）
+-   [ ] [BLOCKED] `F-9607` 完成流量记账可靠性。（依赖：F-1251；完成条件：需求落地+测试绿+证据行）
     - 待补（F-9607 | 部分：幂等去重已实现——服务端窗口 agentws_dedupe.go:36-67（repeat 键 msgType\x00id，FIFO cap=512/TTL=10min:13-14, repeatReport:61-67）+记账前拦截 agentws.go:544-556（重复帧双算=多扣费，必须挡在记账前）+TTL 过期即视为新帧(:48)，F-1250 关；补报未实现——断线流量静默丢弃（traffic.go:219-226 send==nil 即 return），spool 仅承载 probe 角色，设计 at-most-once 无重传（F-1251 未满足）。）
 -   [x] `F-9608` 完成套餐与线路权限关联。（依赖：F-1143、F-1144、F-9991、F-10013；完成条件：需求落地+测试绿+证据行）
-    - 备注（F-9608 | 已落地，原「无 Plan 实体」过期）：storage.Plan（models.go:116，套餐 apply 用户限额形态）+ User.PlanID × Node.PlanID 交付绑定（F-1142 sub.go:115 过滤）+ PathGroup/Policy 过滤（F-1143/1144）；plans CRUD API（router.go:402-406）。留痕：dash 侧套餐管理 UI 未建（plan 编辑目前 API 面），不影响订阅内容与权限关联的正确性。
-    - 待补（F-9608 | 未满足：无套餐/Plan 实体，订阅内容无套餐与线路权限关联（F-1143/1144 区；F-9991/F-10013 部分）。）
+    - 备注（F-9608 | 已落地，原「无 Plan 实体」过期）：storage.Plan（models.go:116，套餐 apply 用户限额形态）+ User.PlanID × Node.PlanID 交付绑定（F-1142 sub.go:115 过滤）+ PathGroup/Policy 过滤（F-1143/1144）；plans CRUD API（router.go:402-406）。留痕收口（2026-12-05，811f509）：dash 侧套餐管理 UI 已建——PlansView（/plans 列表+新建/编辑对话框+套用用户对话框含逐行结果）+ UsersView 套餐列，原「plan 编辑目前 API 面」缺口关闭。
+    - 待补（F-9608 | 未满足→已收口（2026-12-05 复核修正：原「无套餐/Plan 实体」陈述已过时）：套餐=storage.Plan(models.go:116 限额模板+enabled)+plans CRUD 六端点(router.go:402-407，含 apply 逐用户回执)+订阅交付过滤生效(handler/sub.go:115 套餐、:127-132 策略、:142-143 线路组，F-1143/1144 区均已关)；dash 套餐管理 UI 已建（2026-12-05，811f509：PlansView /plans+套用用户对话框、UsersView 套餐列），原「plan 编辑仅 API 面」留痕同步关闭。）
 
 ## P7 --- 管理和运营闭环
 
@@ -2724,7 +2725,7 @@ External Client
     - 备注（F-9702 | 已落地，原「无页面」过期）：与 F-9211 同面——CloudView 账号与资源/操作任务双 tab、资源绑定 Node、批量电源操作；F-0411 已收口 7f78101。
 -   [x] `F-9703` 完成 Dash 成本和账单管理。（依赖：F-0521、F-0622；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9703 | 已落地，原「账单管理未实现」过期）：CostView 估算/实际/排名/趋势/参考库 + BillsView 账单记录/明细行/重新分摊/分摊规则版本 + ReconcileView 对账审批；F-0521/F-0622 均已关。
-    - 待补（F-9703 | 部分：成本管理有（CostView 节点/区域/运营商维度 F-1464/1466 关）；账单管理未实现（无账单导入/同步/明细页，F-0521/F-0622 区）。）
+    - 待补（F-9703 | 部分（2026-12-05 复核修正：原「账单管理未实现（无账单导入/同步/明细页）」陈述已过时）：成本管理有（CostView 节点/区域/运营商/资源维度 F-1464/1466/1465 关）；账单管理已实现——导入=billing/import.go（文件导入+API 拉取双通道，F-0521 356bdec）、同步与端点族=router.go:319-333（cost/sources 数据源、cost/records+items 明细、cost/records/export、import-api、import-file、cost/imports 导入留痕、allocation-rules 分摊规则与 items/:id/allocate、records/:id/recompute 重新分摊）、明细页=BillsView.vue（F-0521/F-0622 区均已关，F-10002/10003 同收口）。）
 -   [x] `F-9704` 完成 Dash 配置和任务管理。
     - 备注（Task ID: F-9704 | Status: Done | Evidence: SettingsView+config 下发+ProvisionView/RecoveryView；TestNodeConfigGuards+TestApplyLifecycle | Verification: docs/audit-platform-impl-2026-11-03.md；测试全绿 2026-11-03（make test/handler -timeout=40m/agent/packages/e2e 53 断言） | Commit: 无）
 -   [x] `F-9705` 完成 Panel 用户自助能力。
@@ -2738,7 +2739,7 @@ External Client
     - 备注（F-9801 | 已落地，原「三依赖未满足」过期）：F-1733/1735/1737 均已关+server 侧权限/安全测试齐（adminrole 越权 403/apiauth 双面/twofa/凭据不回显/限频/令牌伪造拒/审计脱敏/confirm_test 高危二次确认 84 行）+审计修复批次五 P0/P1+十四 P2 回归测试全绿（§23/§24 表）；前端零测试属已知留白，安全断言面在服务端全覆盖。
 -   [x] `F-9802` 完成 Metrics 和告警。（依赖：F-1801~F-1814、F-1821、F-1822、F-1825、F-1828、F-1829、F-1830；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9802 | 已落地，原「Metrics 缺失+告警生产者缺」过期）：全部依赖已关（F-1801~1814/1821/1822/1825/1828/1829/1830 见各自证据行，2026-11-25~27 批次落地 agent_offline/relay_offline/path down+degraded/quota/config error/upgrade failed/provider auth/cloud op/billing sync/cost growth 告警 + provider api/cloud op/billing sync/cost freshness 指标）；oper/metrics+alert、cloudprov/metrics、herald task_backlog/task_dead（F-1615）均在测。
-    - 待补（F-9802 | 部分：告警已落地——monitor.go:52-164（sweep→applyVerdict 状态机, 同状态不重复:95-99, herald.Emit region_fault/isp_fault:123-138, webhook notify:141-162）+notify.go 外发+alerts.go:46/75；Metrics 基本缺失——prometheus/pprof//metrics 代码 0 命中（唯一命中是测试抓取 URL manager_extra_test.go:135），无服务端指标层，仅 JSON 状态页(handler/status.go:181-187)+agent 反向抓取被管进程 MetricsURL(procs/metrics.go:24)；F-1801~1814 全未满足、F-1821/1822/1825/1828/1829/1830 告警生产者缺。）
+    - 待补（F-9802 | 部分（2026-12-05 复核修正：原「Metrics 基本缺失——prometheus/pprof//metrics 代码 0 命中、F-1801~1814 全未满足、F-1821/1822/1825/1828/1829/1830 告警生产者缺」陈述已过时）：告警已落地——monitor.go:52-164（sweep→applyVerdict 状态机, 同状态不重复:95-99, herald.Emit region_fault/isp_fault:123-138, webhook notify:141-162）+notify.go 外发+alerts.go:46/75；服务端指标层已建——handler/metrics.go（prometheus 默认 registry：ferry_api_requests_total / ferry_api_request_seconds 按 method×route×code 计数与直方图，metricsMiddleware 挂 api 组最外层）+router.go:594 admin 鉴权下 /metrics（F-1801）+alloc/billing/cloudprov/oper/relaypush 各 metrics.go 域内计数；F-1801~1814 指标族与 F-1821~1830 告警生产者逐条已关，见本行 F-9802 备注行。）
 -   [x] `F-9803` 完成备份恢复演练。
     - 备注（Task ID: F-9803 | Status: Done | Evidence: 备份恢复演练：deploy/restore.sh 恢复脚本+e2e 备份恢复腿（53 断言内）+restore.sh --key(deploy/restore.sh:16)。 | Verification: deploy/e2e-smoke.sh（备份恢复断言 :385-427）+deploy/restore.sh | Commit: 970e9e2）
 -   [x] `F-9804` 完成 Agent 和 Probe 规模测试。（依赖：F-2061~F-2076；完成条件：需求落地+测试绿+证据行）
@@ -2772,7 +2773,7 @@ External Client
 ## 控制面
 
 -   [x] `F-9991` 用户、套餐、订阅和节点管理可用。（依赖：F-0101；完成条件：需求落地+测试绿+证据行）
-    - 备注（F-9991 | 已落地，原「无 Plan 实体」过期）：用户/节点/订阅管理全 UI+API（UsersView/NodesView/panel 订阅页）；套餐=storage.Plan 实体+plans CRUD API+订阅交付过滤（F-1142）生效；留痕：dash 侧套餐管理 UI 未建（API 面可用），属运营体验补全非能力缺口。
+    - 备注（F-9991 | 已落地，原「无 Plan 实体」过期）：用户/节点/订阅管理全 UI+API（UsersView/NodesView/panel 订阅页）；套餐=storage.Plan 实体+plans CRUD API+订阅交付过滤（F-1142）生效；留痕收口（2026-12-05，811f509）：dash 套餐管理 UI 已建（PlansView /plans+路由与导航项+UsersView 套餐列），套餐在 dash 侧不再是「仅 API 面」。
 -   [x] `F-9992` Node、Capability、Tunnel、Path、Path Group、Policy
     边界清晰。（依赖：F-0222、F-0243、F-0261、F-0282；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9992 | 已落地，原「模型全 0 命中」过期）：六模型收敛完毕（F-9101~9105 同面：Capability=行内声明+role 派生、Tunnel=RelaySpec 底座、Path/PathGroup/Policy 独立表）+ 边界口径记录于各 F-910x 备注（Capability 两域分立、Tunnel/Path 多对一）；本批 commit 0fd707e。
