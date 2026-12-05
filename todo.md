@@ -1403,7 +1403,7 @@ External Client
     - 备注（Task ID: F-0810 | Status: Done | Evidence: config.RelaySpec.RateLimitKbps+ratelimit.go 令牌桶 rateReader(双向包裹, 突发=rate)+热更/mergeSpec；TestRateReaderBucket(假时钟)+TestRateReaderUnlimited+TestEffectiveRateKbps | Commit: 9ed5e03）
 -   [x] `F-0811` 支持 TCP 转发。
     - 备注（Task ID: F-0811 | Status: Done | Evidence: roles/relay serveConn；TestRelayForwards | Verification: docs/audit-platform-impl-2026-11-03.md；测试全绿 2026-11-03（make test/handler -timeout=40m/agent/packages/e2e 53 断言） | Commit: 无）
--   [ ] `F-0812` 支持 UDP 转发。（依赖：无；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-0812` 支持 UDP 转发。（依赖：无；完成条件：需求落地+测试绿+证据行；触发条件：用户反转「自定义裸 UDP 不做」设计拍板（docs/design/入口与负载均衡设计.md:42），落地须连同 agent 能力位 caps_test.go:95 与 server relaycaps_test.go:76 两处关闭态断言一并反转）
     - 待补（F-0812 | 未落地：P0 契约 relay 为单流 TCP io.Copy，landing 侧无 UDP 终结/多路分解能力，无 ferry 握手无法承载 UDP 会话；能力声明已如实上报 UDPForward=false（F-0804）。依赖 F-10006/F-10007 的 landing 侧改造，环境不具备，保持未勾。）
 -   [x] `F-0813` 支持隧道断线重连。（依赖：无；完成条件：需求落地+测试绿+证据行）
     - 备注（Task ID: F-0813 | Status: Done | Evidence: serveConn 重试环(effectiveRetries, 0→1)+retryBackoff 200ms+失败 tunnelCache.drop(spec) 缓存失效重拨；TestRelayDialRetryRecovers+TestRelayDialRetriesExhausted+TestEffectiveRetries | Commit: 4903519）
@@ -1836,7 +1836,7 @@ External Client
     - 备注（Task ID: F-1249 | Status: Done | Evidence: quota.go:54 UsedBytes 周期窗；TestSubResetCycleWindow | Verification: docs/audit-platform-impl-2026-11-03.md；测试全绿 2026-11-03（make test/handler -timeout=40m/agent/packages/e2e 53 断言） | Commit: 无）
 -   [x] `F-1250` 支持重复上报去重。
     - 备注（Task ID: F-1250 | Status: Done | Evidence: agentws_dedupe 去重；dedupe_test 7 例 | Verification: docs/audit-platform-impl-2026-11-03.md；测试全绿 2026-11-03（make test/handler -timeout=40m/agent/packages/e2e 53 断言） | Commit: 无）
--   [ ] `F-1251` 支持断线后的补报。（依赖：无；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-1251` 支持断线后的补报。（依赖：无；完成条件：需求落地+测试绿+证据行；触发条件：用户拍板协议级行为反转 at-most-once→at-least-once（docs/design/agent协议参考.md:63 钉死现口径，agent 不自行反转））
     - 待补（F-1251 | 设计已拍板维持现状，待用户改设计才动：断线流量静默丢弃（traffic.go:219-226 send==nil 即 return），spool 只承载 probe 角色；设计文档钉死 at-most-once 无队列（docs/design/agent协议参考.md:63 核心进程内报告 sendIfConnected 失败即静默丢弃）；且 xraystats 每周期查询即重置计数器（xraystats.go:52 QueryUserStats queries and resets），离线周期照常采集推进基线，丢弃即真实丢字节。改补报=协议级行为反转（at-most-once→at-least-once），需用户拍板，agent 不自行反转。）
 -   [x] `F-1252` 支持流量异常检测。（依赖：无；完成条件：需求落地+测试绿+证据行）
     - 证据（F-1252 | 已落地：notifyscan 新增 sweepTrafficAnomaly 尖峰/偏离检测（scan.go）：用户当日用量 vs 近 7 个整日均值（空日计零），≥5 倍且基线 ≥1 MiB 防地板噪声，触发 herald.KindTrafficAnomaly 管理员告警（TargetAdmin/warning），按用户×日 dedup；阈值型配额预警与节点带宽利用率照旧并存。新常量 KindTrafficAnomaly（herald.go）。
@@ -2513,7 +2513,7 @@ External Client
     - 备注（F-2047 | 同轮 e2e）：UA=clash-verge/2.0 真 HTTP 请求 /sub/:token 得 YAML profile，grep 断言 `^proxies:` 与 `type: vless` 结构完整；默认 UA（curl）回落 base64 v2ray 链接（`base64 -d` 解出 `vless://`）；未知令牌 404 反枚举（三态 UA 协商全链）；单测层 sub/clash_test.go 同口径回归。
 -   [x] `F-2048` 验证真实 TCP 转发。（依赖：无；完成条件：需求落地+测试绿+证据行）
     - 备注（F-2048 | Commit 440c277 | relay-path-test.sh）：原待补「relay 转发仅单测/mock」已补真 e2e——真 relay 进程 front 端口发 `relay-roundtrip` 字节流经 tls-camo 隧道到落地 TLS 端再回读，逐字节一致（serveConn io.Copy 双向全真）；内核侧用户流量转发仍属 FERRY-004 外部内核关注点。
--   [ ] `F-2049` 验证真实 UDP 转发。（依赖：无；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-2049` 验证真实 UDP 转发。（依赖：F-0812；完成条件：需求落地+测试绿+证据行；触发条件：F-0812 落地——被验证能力无实现（roles/relay 零 UDP 代码）且 agent/server 两测试钉死 UDPForward=false，测无可测）
     - 待补（F-2049 | 未满足：无 UDP 转发 e2e 或单测。）
 -   [x] `F-2050` 验证节点故障后的线路处理。（依赖：无；完成条件：需求落地+测试绿+证据行）
     - 备注（F-2050 | Commit 440c277 | relay-path-test.sh 故障腿）：两类故障真 e2e——①落地 TLS 服务杀掉→探测转 sick（F-0925 提速生效）→Path health=degraded；②landing agent 杀掉→WS 断开即置 offline（agentws.go:197）→agents_online 3→2→Path=degraded；进程故障（stub 内核崩溃自重启）由 e2e-smoke 原腿照旧。
@@ -2710,7 +2710,7 @@ External Client
 -   [x] `F-9606` 完成订阅权限过滤。（依赖：F-1143、F-1144；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9606 | 已落地，原「plan 0 命中」过期）：用户级可用门 UserActive+配额降档+设备/IP 限制照旧；套餐过滤=sub.go:115 `plan_id = 0 OR plan_id = ?`（User.PlanID × Node.PlanID，F-1142）+PathGroup/Policy 过滤（F-1143/1144 均已关）。
     - 待补（F-9606 | 部分：用户级可用门 sub.UserActive(availability.go:11-22, sub.go:70)+配额降档 quota.ActiveAction→LowCost(sub.go:88-102, quota/link.go:107-114)+设备/IP 限制(subDeviceCheck sub.go:56-59)；无套餐/权限过滤——sub+handler/sub.go 内 plan/tier/套餐/permission 0 命中，storage.User.Plan(models.go:496) 是节点机型非订阅套餐（F-1143/1144 区）。）
--   [ ] `F-9607` 完成流量记账可靠性。（依赖：F-1251；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-9607` 完成流量记账可靠性。（依赖：F-1251；完成条件：需求落地+测试绿+证据行；触发条件：F-1251 落地——幂等去重已实现（F-1250 关），残项仅补报）
     - 待补（F-9607 | 部分：幂等去重已实现——服务端窗口 agentws_dedupe.go:36-67（repeat 键 msgType\x00id，FIFO cap=512/TTL=10min:13-14, repeatReport:61-67）+记账前拦截 agentws.go:544-556（重复帧双算=多扣费，必须挡在记账前）+TTL 过期即视为新帧(:48)，F-1250 关；补报未实现——断线流量静默丢弃（traffic.go:219-226 send==nil 即 return），spool 仅承载 probe 角色，设计 at-most-once 无重传（F-1251 未满足）。）
 -   [x] `F-9608` 完成套餐与线路权限关联。（依赖：F-1143、F-1144、F-9991、F-10013；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9608 | 已落地，原「无 Plan 实体」过期）：storage.Plan（models.go:116，套餐 apply 用户限额形态）+ User.PlanID × Node.PlanID 交付绑定（F-1142 sub.go:115 过滤）+ PathGroup/Policy 过滤（F-1143/1144）；plans CRUD API（router.go:402-406）。留痕：dash 侧套餐管理 UI 未建（plan 编辑目前 API 面），不影响订阅内容与权限关联的正确性。
@@ -2747,7 +2747,7 @@ External Client
     - 备注（F-9805 | 已落地，原「Adapter 0 命中」过期）：cloudprov.Error 错误形态分类（TestErrorShape）+ failHook 注错全路径（TestOperUnknownAndCancel：ErrUnavailable→Unknown/ErrUnsupported 带 ProviderCode→Failed；ctx 中断→Unknown）+ TestProviderTestConnection fake 双模式 + providerapi_err_test + F-1828 鉴权失败告警+cloudprov/metrics outcome 计数。
 -   [x] `F-9806` 完成账单导入和成本核算规模测试。（依赖：F-0521；完成条件：需求落地+测试绿+证据行）
     - 备注（F-9806 | Commit ff87397 + 6acdba3 | import_scale_test.go TestImportFileLargeBatch PASS 2026-11-27，数字归档 docs/testing/scale-report.md）：账单导入规模——5000 行走真实 ImportFile 全路径 run succeeded/added=5000 首过 1.47s，重导入 5000/5000 全 skipped 零双计（F-0529）；成本核算规模——SpendByScope(provider) 聚合 5000 条记录逐分复现 2647500 cents。原待补「无账单导入」已过时（F-0521 356bdec 落地 billing/import.go）。
--   [ ] `F-9807` 完成完整端到端测试。（依赖：F-2042~F-2055；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-9807` 完成完整端到端测试。（依赖：F-2042~F-2055；完成条件：需求落地+测试绿+证据行；触发条件：F-2049 落地——e2e/规模/记账各腿已全补齐（见下方待补备注 2026-11-27 更新），残项仅真实 UDP 转发 e2e）
     - 待补（F-9807 | 部分（2026-11-27 更新）：e2e-smoke.sh 70 断言真起双二进制全不 mock，覆盖 认证→注册/重放拒→WS 上线→进程监管→proc_ctl（含 stop confirm 负断言）→断线回落→轮换吊销→配置下发回执→Entry 角色节点部署→订阅三态 UA 生成与解析→未知令牌 404→备份恢复→compose 校验；另有 reconnect/dataplane/upgrade/compose/systemd/install-rollback 六专项 smoke 进 CI（relay-path-test 440c277 新增）。仍缺：真实 UDP 转发 e2e（F-2049 / F-0812 设计阻塞——UDP 只用于探测/QUIC 传输，relay 单流 TCP；原表述误写为「Dash/Panel 前端（F-2049）」已纠正，前端面已由 F-0112/SHOP-2 构建）；流量记账 e2e（traffic-account-test.sh 3da60f7）、规模/压测族（scale-test.sh 9c68c3c + alloc_scale 05e0f3b + db-outage 24c9a58 + relay 故障腿 b697056 + import_scale ff87397 + cloudsync_scale 0d8befa）已全部补齐；F-9804 规模族全关。）
 
 ## P9 --- 后续扩展
@@ -2827,7 +2827,7 @@ External Client
 
 -   [x] `F-10013` 套餐权限与订阅内容一致。（依赖：F-1142、F-1143、F-1144；完成条件：需求落地+测试绿+证据行）
     - 备注（F-10013 | 已落地，原「部分」过期）：三过滤全关——F-1142 套餐（User.PlanID×Node.PlanID）、F-1143 PathGroup、F-1144 Policy（见 1731-1737 证据行）；订阅出节点集合=三者与 enabled/maintenance/pool 态交集，一致性由 availability/filter 测试钉住。
--   [ ] `F-10014` 流量记账具备幂等和补报能力。（依赖：F-1251；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-10014` 流量记账具备幂等和补报能力。（依赖：F-1251；完成条件：需求落地+测试绿+证据行；触发条件：F-1251 落地——幂等已实现、补报无）
     - 待补（F-10014 | 部分：幂等去重已实现（F-1250 关：agentws_dedupe_test 7 例）；补报未实现（F-1251）——记账幂等有、补报无。）
 -   [x] `F-10015` Dash 能够完成日常节点、云资源、线路和成本管理。（依赖：F-0411；完成条件：需求落地+测试绿+证据行）
     - 备注（F-10015 | 已落地，原「缺云资源页」过期）：F-0411 已关（CloudView 双 tab，7f78101）——节点/云资源/线路/成本四域 Dash 页齐（NodesView/CloudView/PathsView/CostView+BillsView），日常闭环含批量操作/审计/恢复。
@@ -2839,7 +2839,7 @@ External Client
     - 备注（F-10018 | 已落地，原「无 metric 层+告警生产者缺」过期）：监控=F-1801~1814 指标族全关（provider api/cloud op/billing sync/cost freshness+relay/proc/node 面）；告警=F-1821/1822/1825/1828/1829/1830 全关（agent/relay offline、path down/degraded、quota、config error、upgrade failed、provider auth、cloud op/billing/cost anomaly）；审计=auditMiddleware 全管理端点+备份/恢复路径（restore.sh+e2e+standby）。
 -   [x] `F-10019` 备份经过真实恢复演练。
     - 备注（Task ID: F-10019 | Status: Done | Evidence: deploy/restore.sh+e2e 备份恢复腿（F-1927 关，53 断言内）+restore.sh --key（deploy/restore.sh:16）| Verification: deploy/e2e-smoke.sh（备份恢复断言）+deploy/restore.sh | Commit: cb60ba7）
--   [ ] `F-10020` 所有最终验收项均有可复现的测试证据。（依赖：F-2061~F-2076、F-2042~F-2055；完成条件：需求落地+测试绿+证据行）
+-   [ ] [BLOCKED] `F-10020` 所有最终验收项均有可复现的测试证据。（依赖：F-2061~F-2076、F-2042~F-2055；完成条件：需求落地+测试绿+证据行；触发条件：F-2049 落地——规模族与 F-2042~F-2055 除 F-2049 外各有 e2e/commit 证据）
     - 待补（F-10020 | 未满足，真实残项仅 F-2049（UDP 转发验证）：F-2061~F-2076 全关（规模族证据见 F-9804 备注），F-2042~F-2055 除 F-2049 外全关且各有 e2e/commit 证据；原「§18.4 无基准/压测、F-2042-2055 仅单测无 e2e」陈述已过时。UDP 转发未实现（F-0812 设计边界：relay 单流 TCP，UDP 只用于探测/QUIC 传输），故本行不能勾。）
 
 ------------------------------------------------------------------------
@@ -2976,7 +2976,7 @@ P2 合并简列 14 项全部修复并推送，每项单 commit、英文简短、
 - [x] panel：「订阅」页（列表/新建/编辑/删除/重置令牌/复制与打开链接），三维度表单 + 配置表单，走 `/api/subscriptions`，无 i18n 结构沿用仓内中文约定、无新依赖（a5645e5）。
 - [x] 测试与门禁：`sub/filter_test.go` + `handler/subx_test.go`（CRUD 护栏/越权/下发黄金断言/截断/用户态/限流/主订阅回归锚）；`make test` 全绿 + `pnpm -C panel build` 绿（a5645e5）。
 - [x] 验收口径：curl 实测 `/sub/x/:token`（UA=clash）只含过滤后节点且 ≤3、主订阅 `/sub/主token` 输出不变、未知令牌 404、非法 filter JSON 400；面板走查截图留路径 `docs/public/screenshots/subscriptions-2026-11-21.png`、`subscriptions-create-2026-11-21.png`（a5645e5）。
-- [ ] admin 面订阅管理（看用户订阅列表）：spec 明确不做（用户自助面优先），留后续项。
+- [ ] [BLOCKED] admin 面订阅管理（看用户订阅列表）：spec 明确不做（用户自助面优先），留后续项（触发条件：用户反转 spec 拍板）。
 
 ## 依赖安全（dependabot 2026-11 批，2026-11-22 处理）
 
