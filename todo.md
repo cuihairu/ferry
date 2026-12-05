@@ -2988,3 +2988,7 @@ P2 合并简列 14 项全部修复并推送，每项单 commit、英文简短、
 
 - [x] 16 条开放 code scanning 告警逐条分诊后全部作废（用户 2026-11-22 拍板「全部作废」）：**14 × `go/incorrect-integer-conversion`（warning）= 误报**（全部是 `uint(ParseUint(id,10,64))`，`uint` 在 64 位平台 64 位、转换无损；ferry 目标 amd64/arm64 VPS 无 32 位构建，CodeQL 按平台宽度保守告警）；**1 × `go/request-forgery`（error，agent/internal/upgrade/upgrade.go:124 SSRF）= 按设计接受**（`up.URL` 唯一来源 `POST /api/nodes/:id/upgrade`，router.go:206 在 `api` 组 `apiAuth()` 下仅管理员；agent 下载后按管理员 sha256 校验+备份回滚，响应体不回流请求方；单运维架构管理员本就全权，无提权面）；**1 × `go/weak-sensitive-data-hashing`（warning，server/internal/secret/secret.go:41）= 不适用**（规则针对低熵口令存储，此处输入是运维设的高熵主密钥 `FERRY_SECRET_KEY`，SHA-256 对高熵输入是合格 KDF）。全部以 `false positive`/`won't fix` 作废（dismissed_reason 值域是带空格枚举），**code scanning 开放告警归零**；分诊理由写入各告警 dismissed_comment（2baeafd）。
   - 潜在加固项（未做，另立设计讨论）：SSRF 纵深防御——升级 URL 的 scheme/host 校验；主密钥若允许弱口令则换内存硬 KDF（Argon2id/PBKDF2）。
+
+## 备份产物入库防护（巡检 2026-12-05 处理，坑源=2026-12-03 审计实案）
+
+- [x] `.gitignore` 补忽略规则闭合备份产物入库路径：`*.db` 系规则只挡明文库，挡不住周期备份的 `*.db.enc`（AES 加密归档，含用户数据）与 `FERRY_BACKUP_DIR` 缺省目录 `backups/`（config.go:263 envOr 缺省、backup.go:69 同）——实机 `server/backups/` 内两份 0600 的 `ferry-backup-*.db.enc` 处于 untracked 可被误 add 状态。修复=补 `*.db.enc`（覆盖自定义备份目录）与 `backups/`（覆盖目录内杂项如日志）两规则；验收=`git check-ignore -v` 命中两文件、`git status` 的 `?? server/backups/` 消失、`git ls-files` 复核无已跟踪合法文件被新规则遮蔽（c8144db）。
