@@ -33,6 +33,11 @@ go.work.sum
 *.db-shm
 *.db-wal
 
+# Local periodic backups (FERRY_BACKUP_DIR default "backups"): encrypted
+# archives contain user data, never commit them regardless of directory
+*.db.enc
+backups/
+
 # Build output
 bin/
 
