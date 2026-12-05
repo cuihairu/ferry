@@ -47,6 +47,9 @@ dist/
 .vite/
 *.local
 
+# TypeScript incremental build cache (machine-local hashes/timestamps)
+*.tsbuildinfo
+
 # Editor/IDE
 # .idea/
 # .vscode/
