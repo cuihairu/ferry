@@ -2992,3 +2992,7 @@ P2 合并简列 14 项全部修复并推送，每项单 commit、英文简短、
 ## 备份产物入库防护（巡检 2026-12-05 处理，坑源=2026-12-03 审计实案）
 
 - [x] `.gitignore` 补忽略规则闭合备份产物入库路径：`*.db` 系规则只挡明文库，挡不住周期备份的 `*.db.enc`（AES 加密归档，含用户数据）与 `FERRY_BACKUP_DIR` 缺省目录 `backups/`（config.go:263 envOr 缺省、backup.go:69 同）——实机 `server/backups/` 内两份 0600 的 `ferry-backup-*.db.enc` 处于 untracked 可被误 add 状态。修复=补 `*.db.enc`（覆盖自定义备份目录）与 `backups/`（覆盖目录内杂项如日志）两规则；验收=`git check-ignore -v` 命中两文件、`git status` 的 `?? server/backups/` 消失、`git ls-files` 复核无已跟踪合法文件被新规则遮蔽（c8144db）。
+
+## 构建缓存产物退库（巡检 2026-12-05 处理）
+
+- [x] `dash/tsconfig.tsbuildinfo` 与 `panel/tsconfig.tsbuildinfo`（TypeScript 增量编译缓存，机器本地文件哈希/时间戳）退库+忽略：两文件此前被跟踪且无任何 ignore 规则，每次本地构建内容即变（绝对路径/时间戳），任何会话的 `git status` 永挂 `M` 噪声、并行席位盘点脏面被持续干扰。修复=`git rm --cached` 两文件（磁盘保留）+ `.gitignore` 补 `*.tsbuildinfo`；预检=`.github/` 与各 package.json 无 tsbuildinfo 引用、docs（vitepress 无 tsc 增量）本无此文件；验收=`corepack pnpm install && pnpm --filter ferry-dash build` 绿（24.60s，构建后两文件磁盘再生且已入忽略面，`??` 归零），证其纯可再生缓存、无消费者依赖被跟踪副本（0aa71b3）。
