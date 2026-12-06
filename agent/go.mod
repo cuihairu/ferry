@@ -9,14 +9,14 @@ replace github.com/cuihairu/ferry/packages/agentproto => ../packages/agentproto
 require (
 	github.com/cuihairu/ferry/packages/agentproto v0.0.0
 	github.com/gorilla/websocket v1.5.3
-	github.com/quic-go/quic-go v0.65.0
-	github.com/shirou/gopsutil/v4 v4.26.10
+	github.com/quic-go/quic-go v0.66.0
+	github.com/shirou/gopsutil/v4 v4.26.11
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0
 )
 
 require (
-	github.com/ebitengine/purego v0.11.2 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/lufia/plan9stats v0.0.0-20261101121723-be84dd9509a0 // indirect
 	github.com/power-devops/perfstat v0.0.0-20260916203055-22a1a467d9f0 // indirect
