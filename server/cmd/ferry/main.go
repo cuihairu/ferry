@@ -44,6 +44,7 @@ import (
 	"github.com/cuihairu/ferry/server/internal/review"
 	"github.com/cuihairu/ferry/server/internal/ringlog"
 	"github.com/cuihairu/ferry/server/internal/save"
+	"github.com/cuihairu/ferry/server/internal/sched"
 	"github.com/cuihairu/ferry/server/internal/secret"
 	"github.com/cuihairu/ferry/server/internal/standby"
 	"github.com/cuihairu/ferry/server/internal/storage"
@@ -142,12 +143,23 @@ func run(ctx context.Context, cfg config.Config) error {
 	taskMgr := tasks.NewManager(db, log.Printf)
 	r, pusher := handler.NewRouterWithTasks(db, cfg, taskMgr)
 
+	// Background loops (P0 hardening, internal/sched): every long-lived loop is registered here and started by one
+	// scheduler at the end of wiring. The scheduler owns the launch: jobs start in registration order, one sched.Spread
+	// slot apart (26 loops all firing their first tick at t=0 contend for the same single SQLite writer), and a panic in
+	// any loop is recovered, logged and restarted with backoff instead of taking the control plane down. Each loop keeps
+	// its own ticker and its own shutdown semantics; `every` only adapts the existing signature.
+	scheduler := sched.New(sched.Options{Logf: log.Printf})
+
 	// Region/ISP aggregate determination: periodically aggregates probe conclusions, merging alerts on state transitions.
-	go monitor.Run(ctx, db, time.Duration(cfg.MonitorIntervalSec)*time.Second, nil)
+	every(scheduler, "monitor-region", secs(cfg.MonitorIntervalSec), func(ctx context.Context, d time.Duration) {
+		monitor.Run(ctx, db, d, nil)
+	})
 
 	// Node overload warning (F-1067): evaluates the unified bandwidth
 	// utilization per node and keeps one active overload alert per node.
-	go monitor.RunOverload(ctx, db, time.Duration(cfg.MonitorIntervalSec)*time.Second, nil)
+	every(scheduler, "monitor-overload", secs(cfg.MonitorIntervalSec), func(ctx context.Context, d time.Duration) {
+		monitor.RunOverload(ctx, db, d, nil)
+	})
 
 	// Entry pool auto removal/restore (E-16): consecutive sick removals and restores reset, the subscription entry pool takes effect immediately;
 	// pool state transitions trigger per-region reconciliation via the OnChange hook (E-27 §C.8: event-driven, no
@@ -158,16 +170,24 @@ func run(ctx context.Context, cfg config.Config) error {
 			log.Printf("geodns sync: %v", err)
 		}
 	}
-	go pool.Loop(ctx, db, time.Duration(cfg.PoolIntervalSec)*time.Second, nil)
+	every(scheduler, "pool", secs(cfg.PoolIntervalSec), func(ctx context.Context, d time.Duration) {
+		pool.Loop(ctx, db, d, nil)
+	})
 
-	go taskMgr.Loop(ctx, 2*time.Second)
+	every(scheduler, "tasks", 2*time.Second, func(ctx context.Context, _ time.Duration) {
+		taskMgr.Loop(ctx, 2*time.Second)
+	})
 
 	// Landing auto-assignment (E-21): weighted least connections, three configurable strategy tiers, switches audited and notified;
 	// switching means re-pointing (E-16b): the change list pushes a per-entry relay landing override into the spec.
-	go alloc.Loop(ctx, db, time.Duration(cfg.AllocIntervalSec)*time.Second, nil, pusher.OnSwitch)
+	every(scheduler, "alloc", secs(cfg.AllocIntervalSec), func(ctx context.Context, d time.Duration) {
+		alloc.Loop(ctx, db, d, nil, pusher.OnSwitch)
+	})
 
 	// High-cost alerting (E-23): fires once when a traffic node's monthly spend exceeds the threshold, auto-resolves when it falls back.
-	go cost.Loop(ctx, db, time.Duration(cfg.CostIntervalSec)*time.Second, nil)
+	every(scheduler, "cost-alert", secs(cfg.CostIntervalSec), func(ctx context.Context, d time.Duration) {
+		cost.Loop(ctx, db, d, nil)
+	})
 
 	// Ban-recovery pipeline (BR-1): a removal that never recovers is judged banned, advancing tier by tier L1→L2→L3,
 	// each tier timing out into the next; L1 switches domain fronting to a backup IP (BR-2, fails forward if unconfigured),
@@ -202,7 +222,9 @@ func run(ctx context.Context, cfg config.Config) error {
 				},
 			}
 		}
-		go recovery.Loop(ctx, db, time.Duration(cfg.RecoveryIntervalSec)*time.Second, opts, reg, nil)
+		every(scheduler, "recovery", secs(cfg.RecoveryIntervalSec), func(ctx context.Context, d time.Duration) {
+			recovery.Loop(ctx, db, d, opts, reg, nil)
+		})
 	}
 
 	// Empty-pool fallback (BR-3): when the entry pool is entirely empty and no supply is in flight, auto-open a new machine from the template;
@@ -221,66 +243,84 @@ func run(ctx context.Context, cfg config.Config) error {
 				}
 			},
 		}
-		go provision.ReplenishLoop(ctx, repl, time.Duration(cfg.ReplenishIntervalSec)*time.Second, nil)
+		every(scheduler, "replenish", secs(cfg.ReplenishIntervalSec), func(ctx context.Context, d time.Duration) {
+			provision.ReplenishLoop(ctx, repl, d, nil)
+		})
 	}
 
 	// Certificate orchestration (BR-4): drives pending/expiring/failed-with-backoff items one by one, issuance runs the acme.sh
 	// tool slot (DNS-01 reuses the BR-2 credential channel), auto-renews 30 days before expiry, alerts on failure.
 	{
 		cm := &cert.Manager{Bin: cfg.AcmeBin, Home: cfg.AcmeHome, Webroot: cfg.AcmeWebroot}
-		go cert.Loop(ctx, db, cm, secret.NewStore(cfg.SecretKey), time.Duration(cfg.CertIntervalSec)*time.Second, nil)
+		every(scheduler, "cert", secs(cfg.CertIntervalSec), func(ctx context.Context, d time.Duration) {
+			cert.Loop(ctx, db, cm, secret.NewStore(cfg.SecretKey), d, nil)
+		})
 	}
 
 	// Scan and disable expired / over-limit users.
-	go review.Run(ctx, db, time.Duration(cfg.ReviewIntervalSec)*time.Second)
+	every(scheduler, "review", secs(cfg.ReviewIntervalSec), func(ctx context.Context, d time.Duration) {
+		review.Run(ctx, db, d)
+	})
 
 	// In-app message auto-trigger (NT-2): expiry reminders and traffic warnings scan tables, deduped per day;
 	// the grant-credit event trigger lives in the applyGrant transaction, announcement fan-out lives in the admin API.
-	go notifyscan.Loop(ctx, db, time.Duration(cfg.NotifyScanIntervalSec)*time.Second, nil)
+	every(scheduler, "notifyscan", secs(cfg.NotifyScanIntervalSec), func(ctx context.Context, d time.Duration) {
+		notifyscan.Loop(ctx, db, d, nil)
+	})
 
 	// Order timeout sweep (F-1303): pending orders past the 30-minute rule flip to expired;
 	// settle-side already refuses non-pending orders, so the two ends close the same rule.
-	go handler.OrderLoop(ctx, db, time.Duration(cfg.OrderSweepIntervalSec)*time.Second, nil)
+	every(scheduler, "order-sweep", secs(cfg.OrderSweepIntervalSec), func(ctx context.Context, d time.Duration) {
+		handler.OrderLoop(ctx, db, d, nil)
+	})
 
 	// Payment reconciliation task (F-1308): counts the ledger fault classes on schedule
 	// and lands one deduped admin alert per day when anything is off.
-	go handler.ReconLoop(ctx, db, time.Duration(cfg.ReconSweepIntervalSec)*time.Second, nil)
+	every(scheduler, "recon-sweep", secs(cfg.ReconSweepIntervalSec), func(ctx context.Context, d time.Duration) {
+		handler.ReconLoop(ctx, db, d, nil)
+	})
 
 	// Quota linkage (SAVE-6): subscriptions of users over the traffic/cost threshold auto-downgrade (only low-cost tier
 	// entries are emitted), trigger/release audit and in-app messages are scan-driven, the subscription egress reads the audit trail instantly.
-	go quota.LinkLoop(ctx, db, time.Duration(cfg.QuotaLinkIntervalSec)*time.Second, nil)
+	every(scheduler, "quota-link", secs(cfg.QuotaLinkIntervalSec), func(ctx context.Context, d time.Duration) {
+		quota.LinkLoop(ctx, db, d, nil)
+	})
 	// Price-watch scan (E-32): price drops and targets reached go via Herald price_alert, or land in the local outbox when Herald is unconfigured.
-	go cost.WatchLoop(ctx, db, time.Duration(cfg.PriceWatchIntervalSec)*time.Second, nil)
+	every(scheduler, "price-watch", secs(cfg.PriceWatchIntervalSec), func(ctx context.Context, d time.Duration) {
+		cost.WatchLoop(ctx, db, d, nil)
+	})
 
 	// Savings report aggregation (SAVE-7): traffic rows accumulate daily into save_stats, report and cost dashboard
 	// are shown on the same page; converted cost is computed on the fly API-side from each node's traffic unit price.
-	go save.Loop(ctx, db, time.Duration(cfg.SaveStatsIntervalSec)*time.Second, nil)
+	every(scheduler, "save-stats", secs(cfg.SaveStatsIntervalSec), func(ctx context.Context, d time.Duration) {
+		save.Loop(ctx, db, d, nil)
+	})
 	// Routine outreach (TOUCH-4): monthly bill plus domain routine emails, jobs land in touch_jobs and are delivered via Herald.
-	go toucher.Loop(ctx, db, toucher.Config{
-		DomainsDays: cfg.TouchDomainsDays, BaseURL: strings.TrimRight(cfg.BaseURL, "/"),
-	}, time.Duration(cfg.TouchIntervalSec)*time.Second, nil)
+	every(scheduler, "toucher", secs(cfg.TouchIntervalSec), func(ctx context.Context, d time.Duration) {
+		toucher.Loop(ctx, db, toucher.Config{
+			DomainsDays: cfg.TouchDomainsDays, BaseURL: strings.TrimRight(cfg.BaseURL, "/"),
+		}, d, nil)
+	})
 
 	// Cloud resource sync (F-0347): each enabled provider account is pulled through
 	// its cloudprov adapter (region scope and tag filter applied), results are
 	// soft-synced into CloudResource rows and every run is logged.
-	go cloudsync.Loop(ctx, db, secret.NewStore(cfg.SecretKey),
-		time.Duration(cfg.CloudSyncIntervalSec)*time.Second, "scheduled")
+	every(scheduler, "cloudsync", secs(cfg.CloudSyncIntervalSec), func(ctx context.Context, d time.Duration) {
+		cloudsync.Loop(ctx, db, secret.NewStore(cfg.SecretKey), d, "scheduled")
+	})
 
 	// Bound resources are refreshed on a controlled cadence (F-0398): the vendor
 	// is queried before any Node scheduling dimension changes; a vendor outage
 	// never changes the Node state.
-	go cloudlink.Loop(ctx, db, secret.NewStore(cfg.SecretKey),
-		time.Duration(cfg.CloudOpsIntervalSec)*time.Second, nil)
+	every(scheduler, "cloudlink", secs(cfg.CloudOpsIntervalSec), func(ctx context.Context, d time.Duration) {
+		cloudlink.Loop(ctx, db, secret.NewStore(cfg.SecretKey), d, nil)
+	})
 
 	// Cloud operation reconciliation (F-0373): tasks left Unknown by a vendor
 	// timeout are settled by querying the vendor state; no blind re-execution.
 	opService := oper.New(db, secret.NewStore(cfg.SecretKey))
-	go func() {
-		interval := time.Duration(cfg.CloudOpsIntervalSec) * time.Second
-		if interval <= 0 {
-			interval = time.Minute
-		}
-		t := time.NewTicker(interval)
+	every(scheduler, "cloudops-reconcile", cloudOpsInterval(cfg.CloudOpsIntervalSec), func(ctx context.Context, d time.Duration) {
+		t := time.NewTicker(d)
 		defer t.Stop()
 		for {
 			select {
@@ -292,7 +332,7 @@ func run(ctx context.Context, cfg config.Config) error {
 				}
 			}
 		}
-	}()
+	})
 
 	// Event outbox (HERALD-1/2): events persist and return immediately, the delivery loop retries asynchronously;
 	// setting FERRY_HERALD_URL hooks up the Herald delivery leg, when unset events only land in the DB, visible on the dash.
@@ -300,7 +340,9 @@ func run(ctx context.Context, cfg config.Config) error {
 	if cfg.HeraldURL != "" {
 		eventSender = herald.HTTPSender(cfg.HeraldURL, cfg.HeraldToken)
 	}
-	go herald.Loop(ctx, db, time.Duration(cfg.EventFlushIntervalSec)*time.Second, eventSender, nil)
+	every(scheduler, "herald", secs(cfg.EventFlushIntervalSec), func(ctx context.Context, d time.Duration) {
+		herald.Loop(ctx, db, d, eventSender, nil)
+	})
 
 	// Provider auth failures (F-1828): cloudprov classifies the vendor's
 	// credentials rejection on every call path; the alert leg lands here where
@@ -340,29 +382,41 @@ func run(ctx context.Context, cfg config.Config) error {
 			backupOpts.S3 = up
 		}
 	}
-	go backup.Loop(ctx, db, backupOpts, secret.NewStore(cfg.SecretKey))
+	every(scheduler, "backup", 0, func(ctx context.Context, _ time.Duration) {
+		backup.Loop(ctx, db, backupOpts, secret.NewStore(cfg.SecretKey))
+	})
 
 	// Panel primary/standby sync (P2-1): a standby instance with FERRY_STANDBY_MASTER_URL set
 	// periodically pulls the primary panel's encrypted snapshot and atomically replaces the local DB, then exits for systemd to restart and load
 	// the new DB (RPO <= interval; if the primary is unreachable it keeps serving the stale DB without replacing). On the primary side
 	// only FERRY_STANDBY_TOKEN is needed to open the snapshot endpoint (handler/standby.go).
 	if cfg.StandbyMasterURL != "" {
-		go standby.Loop(ctx, standby.Options{
-			MasterURL: cfg.StandbyMasterURL, Token: cfg.StandbyToken,
-			Sec: cfg.StandbySec, DBPath: standby.DBPathFromDSN(cfg.DBDSN),
-		}, db, secret.NewStore(cfg.SecretKey), func() {
-			log.Printf("standby: db replaced from master, exiting for restart")
-			os.Exit(0)
+		every(scheduler, "standby", 0, func(ctx context.Context, _ time.Duration) {
+			standby.Loop(ctx, standby.Options{
+				MasterURL: cfg.StandbyMasterURL, Token: cfg.StandbyToken,
+				Sec: cfg.StandbySec, DBPath: standby.DBPathFromDSN(cfg.DBDSN),
+			}, db, secret.NewStore(cfg.SecretKey), func() {
+				log.Printf("standby: db replaced from master, exiting for restart")
+				os.Exit(0)
+			})
 		})
 	}
 
 	// Operation audit retention sweep (AU-3): retention<=0 keeps records forever and does not start.
-	go audit.Loop(ctx, db, cfg.AuditRetentionDays, nil)
+	every(scheduler, "audit-retention", 0, func(ctx context.Context, _ time.Duration) {
+		audit.Loop(ctx, db, cfg.AuditRetentionDays, nil)
+	})
 
 	// History retention sweep (F-1910): probe reports and node traffic samples
 	// are pruned per-day windows (user traffic ledger is never touched);
 	// days<=0 keeps that table forever.
-	go retention.Loop(ctx, db, cfg.ProbeRetentionDays, cfg.NodeTrafficRetentionDays, nil)
+	every(scheduler, "retention", 0, func(ctx context.Context, _ time.Duration) {
+		retention.Loop(ctx, db, cfg.ProbeRetentionDays, cfg.NodeTrafficRetentionDays, nil)
+	})
+
+	// Launch the loops: registration is complete, so every job now gets its start slot. Loops that are disabled by
+	// config return on their own and are simply marked done, not restarted.
+	scheduler.Start(ctx)
 
 	// Panel web certificate (P1-7): if a certificate is configured in settings, serve HTTPS;
 	// corrupted config aborts startup to avoid a silent downgrade to HTTP; switching certificates requires a restart.
@@ -378,6 +432,27 @@ func run(ctx context.Context, cfg config.Config) error {
 		log.Printf("ferry listening on %s", cfg.Addr)
 	}
 	return serve(ctx, srv)
+}
+
+// secs converts a config interval in seconds into a time.Duration (the config keeps raw seconds so it maps 1:1 to env).
+func secs(n int) time.Duration { return time.Duration(n) * time.Second }
+
+// cloudOpsInterval is the cloud-operation reconcile cadence: a zero/negative value falls back to one minute rather
+// than disabling the loop, so the unknown-state settle always runs (F-0373).
+func cloudOpsInterval(seconds int) time.Duration {
+	if d := secs(seconds); d > 0 {
+		return d
+	}
+	return time.Minute
+}
+
+// every registers one long-lived loop with the scheduler. The loop keeps its own ticker and shutdown behaviour; the
+// scheduler supplies the staggered start and the panic-restart policy, which is why the adapter hands the loop back
+// the same interval the job was registered with.
+func every(s *sched.Scheduler, name string, interval time.Duration, run func(ctx context.Context, d time.Duration)) {
+	s.Add(sched.Job{Name: name, Interval: interval, Run: func(ctx context.Context) {
+		run(ctx, interval)
+	}})
 }
 
 // serve listens until ctx is cancelled: graceful shutdown waits for in-flight requests to finish (http.ErrServerClosed
