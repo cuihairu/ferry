@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/payment"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/save"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"github.com/cuihairu/ferry/server/internal/sub"
@@ -395,7 +396,7 @@ func (h *Handler) panelCreateOrder(c *gin.Context) {
 		return
 	}
 	order := storage.PaymentOrder{
-		OrderNo: orderNo, UserID: u.ID, Provider: in.Provider,
+		OrderNo: orderNo, UserID: u.ID, Provider: enum.PaymentProvider(in.Provider),
 		AmountCents: paid, ListAmountCents: batch.PriceCents,
 		Product: batch.Name, Status: "pending",
 		GrantType: batch.GrantType, GrantValue: batch.GrantValue,

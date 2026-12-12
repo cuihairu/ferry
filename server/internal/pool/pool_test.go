@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -33,7 +34,7 @@ func newDB(t *testing.T) *gorm.DB {
 
 func seedNode(t *testing.T, db *gorm.DB, name, role string, enabled bool) storage.Node {
 	t.Helper()
-	n := storage.Node{Name: name, Token: "tok-" + name, Role: role, Enabled: true}
+	n := storage.Node{Name: name, Token: "tok-" + name, Role: enum.NodeRole(role), Enabled: true}
 	if err := db.Create(&n).Error; err != nil {
 		t.Fatal(err)
 	}

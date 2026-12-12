@@ -9,12 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
 
 // nodeOf builds a test node.
 func nodeOf(name, region, labels, protocol string) storage.Node {
-	return storage.Node{Name: name, Region: region, Labels: labels, Protocol: protocol}
+	return storage.Node{Name: name, Region: region, Labels: labels, Protocol: enum.Protocol(protocol)}
 }
 
 func ent(name, region, labels, protocol string, rtt int) Entry {

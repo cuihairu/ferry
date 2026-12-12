@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
 
@@ -108,7 +109,7 @@ func TestSubscriptionGroupDelivery(t *testing.T) {
 	}
 	token := mustJSON(t, rec)["sub_token"].(string)
 
-	mkNode := func(name, role string) storage.Node {
+	mkNode := func(name string, role enum.NodeRole) storage.Node {
 		n := storage.Node{Name: name, Token: name, Address: name + ".example.com", Port: 443,
 			Protocol: "vless", Config: `{"uuid":"u-1","tls":true,"sni":"s.com","net":"ws","path":"/wss","host":"cdn.example.com"}`,
 			Role: role, Enabled: true, Status: "online", PoolState: "active"}

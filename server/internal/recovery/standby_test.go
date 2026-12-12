@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/pool"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
@@ -24,7 +25,7 @@ func TestStandbyActionPromote(t *testing.T) {
 	// Offline standby nodes are not taken; an online standby node is promoted into the pool.
 	mk := func(name, status string) storage.Node {
 		n := storage.Node{Name: name, Port: 443, Protocol: "vless", Enabled: true,
-			Token: "tok-" + name, Status: status, Role: "entry"}
+			Token: "tok-" + name, Status: enum.NodeStatus(status), Role: "entry"}
 		if err := db.Create(&n).Error; err != nil {
 			t.Fatal(err)
 		}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -34,7 +35,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 
 func mkNode(t *testing.T, db *gorm.DB, name, status, pool string) storage.Node {
 	t.Helper()
-	n := storage.Node{Name: name, Token: "tok-" + name, Status: status, PoolState: pool}
+	n := storage.Node{Name: name, Token: "tok-" + name, Status: enum.NodeStatus(status), PoolState: pool}
 	if err := db.Create(&n).Error; err != nil {
 		t.Fatal(err)
 	}

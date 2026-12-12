@@ -15,6 +15,7 @@ import (
 
 	"github.com/cuihairu/ferry/packages/agentproto"
 	"github.com/cuihairu/ferry/server/internal/agenthub"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/herald"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"github.com/gin-gonic/gin"
@@ -326,7 +327,7 @@ func nodeMetaFromRow(n *storage.Node) agentproto.NodeMeta {
 		_ = json.Unmarshal([]byte(n.Labels), &labels)
 	}
 	return agentproto.NodeMeta{
-		Role: n.Role, Direction: n.Direction, LineType: n.LineType,
+		Role: string(n.Role), Direction: n.Direction, LineType: n.LineType,
 		Region: n.Region, City: n.City, Datacenter: n.Datacenter,
 		ISP: n.ISP, Labels: labels, Transport: n.Transport,
 		BillingType:       n.BillingType,
@@ -429,7 +430,7 @@ func (h *Handler) saveUserTraffic(nodeID int64, items []agentproto.ProcTraffic) 
 		log.Printf("user traffic node=%d: node row unresolved, report dropped: %v", nodeID, err)
 		return nil
 	}
-	if nrow.Role == "landing" {
+	if nrow.Role == enum.NodeRoleLanding {
 		log.Printf("user traffic node=%d: landing role, report dropped (single-end metering)", nodeID)
 		return nil
 	}

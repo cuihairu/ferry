@@ -42,7 +42,7 @@ func TestOrderExpirySweep(t *testing.T) {
 		if err := db.Where("order_no = ?", want.no).First(&o).Error; err != nil {
 			t.Fatal(err)
 		}
-		if o.Status != want.status {
+		if string(o.Status) != want.status {
 			t.Fatalf("%s = %s, want %s", want.no, o.Status, want.status)
 		}
 	}

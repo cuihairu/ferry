@@ -1,6 +1,10 @@
 package storage
 
-import "time"
+import (
+	"time"
+
+	"github.com/cuihairu/ferry/server/internal/enum"
+)
 
 // User is a subscription user; SubToken is the subscription link token.
 // AdminPerm grants one non-super admin a named management permission
@@ -212,13 +216,13 @@ type PathGroupMember struct {
 
 // Node is one proxy node. Token is used for agent outbound connection authentication.
 type Node struct {
-	ID       uint   `gorm:"primaryKey" json:"id"`
-	Name     string `gorm:"size:64" json:"name"`
-	Address  string `gorm:"size:255" json:"address"`
-	Port     int    `gorm:"not null" json:"port"`
-	Protocol string `gorm:"size:16" json:"protocol"` // vless/vmess/trojan/shadowsocks/hysteria2
-	Config   string `gorm:"type:text" json:"config"` // protocol config template JSON
-	Enabled  bool   `gorm:"default:true" json:"enabled"`
+	ID       uint          `gorm:"primaryKey" json:"id"`
+	Name     string        `gorm:"size:64" json:"name"`
+	Address  string        `gorm:"size:255" json:"address"`
+	Port     int           `gorm:"not null" json:"port"`
+	Protocol enum.Protocol `gorm:"size:16" json:"protocol"` // vless/vmess/trojan/shadowsocks/hysteria2
+	Config   string        `gorm:"type:text" json:"config"` // protocol config template JSON
+	Enabled  bool          `gorm:"default:true" json:"enabled"`
 	// Node states are four orthogonal flags, not one enum (F-0206):
 	// disabled  = Enabled=false, admin off, out of scheduling, no alerts;
 	// maintenance = Maintenance=true, planned window, out of scheduling but
@@ -228,23 +232,23 @@ type Node struct {
 	Maintenance bool   `gorm:"default:false" json:"maintenance"`
 	Token       string `gorm:"size:64;uniqueIndex" json:"token"`
 	// Token rotation grace: an agent replaces local config and reconnects.
-	OldToken       string     `gorm:"size:64;index" json:"old_token,omitempty"`
-	TokenRotatedAt *time.Time `json:"token_rotated_at,omitempty"`
-	LastSeen       *time.Time `json:"last_seen,omitempty"`
-	Status         string     `gorm:"size:16;default:unknown" json:"status"` // online/offline/unknown
+	OldToken       string          `gorm:"size:64;index" json:"old_token,omitempty"`
+	TokenRotatedAt *time.Time      `json:"token_rotated_at,omitempty"`
+	LastSeen       *time.Time      `json:"last_seen,omitempty"`
+	Status         enum.NodeStatus `gorm:"size:16;default:unknown" json:"status"` // online/offline/unknown
 	// Registration metadata (entries and load balancing design §C.3/C.6): the initial values the agent reports at registration,
 	// the panel may change them and is authoritative (after meta_init is set, registration no longer overwrites).
-	Role       string `gorm:"size:16;default:landing" json:"role"` // entry/landing/both
-	Direction  string `gorm:"size:8;default:out" json:"direction"` // out/in/both
-	LineType   string `gorm:"size:16;default:普通" json:"line_type"` // cn2_gia/cu_vip/cmi/iplc/163/normal
-	Region     string `gorm:"size:64;default:未知" json:"region"`    // region, the fault-aggregation dimension
-	City       string `gorm:"size:64" json:"city"`
-	Datacenter string `gorm:"size:128" json:"datacenter"`
-	ISP        string `gorm:"size:32;default:未知" json:"isp"`   // ISP, the fault-aggregation dimension
-	ASN        string `gorm:"size:32" json:"asn"`              // autonomous system number of the upstream network (F-0207)
-	ProviderID *uint  `gorm:"index" json:"provider_id"`        // owning cloud Provider row, panel-set (F-0207)
-	Labels     string `gorm:"type:text" json:"labels"`         // JSON array
-	Group      string `gorm:"size:64;default:''" json:"group"` // free business grouping tag (F-0743)
+	Role       enum.NodeRole `gorm:"size:16;default:landing" json:"role"` // entry/landing/both/relay
+	Direction  string        `gorm:"size:8;default:out" json:"direction"` // out/in/both
+	LineType   string        `gorm:"size:16;default:普通" json:"line_type"` // cn2_gia/cu_vip/cmi/iplc/163/normal
+	Region     string        `gorm:"size:64;default:未知" json:"region"`    // region, the fault-aggregation dimension
+	City       string        `gorm:"size:64" json:"city"`
+	Datacenter string        `gorm:"size:128" json:"datacenter"`
+	ISP        string        `gorm:"size:32;default:未知" json:"isp"`   // ISP, the fault-aggregation dimension
+	ASN        string        `gorm:"size:32" json:"asn"`              // autonomous system number of the upstream network (F-0207)
+	ProviderID *uint         `gorm:"index" json:"provider_id"`        // owning cloud Provider row, panel-set (F-0207)
+	Labels     string        `gorm:"type:text" json:"labels"`         // JSON array
+	Group      string        `gorm:"size:64;default:''" json:"group"` // free business grouping tag (F-0743)
 	// PlanID is the plan this node serves (F-1047): 0 = serves every plan;
 	// a plan-scoped scheduling mode (PolicySetting.SchedPlanModes) applies
 	// only to nodes bound to that plan. Panel-set, agent reports never touch it.
@@ -605,13 +609,13 @@ type SaveStat struct {
 
 // PaymentOrder is one order (the first of three ledgers: who should pay how much).
 type PaymentOrder struct {
-	ID          uint   `gorm:"primaryKey" json:"id"`
-	OrderNo     string `gorm:"size:32;uniqueIndex" json:"order_no"`
-	UserID      uint   `gorm:"index;not null" json:"user_id"`
-	Provider    string `gorm:"size:16" json:"provider"` // card / epusdt / wechat / alipay
-	AmountCents int64  `gorm:"default:0" json:"amount_cents"`
-	Product     string `gorm:"size:128" json:"product"`
-	Status      string `gorm:"size:16;default:pending;index" json:"status"` // pending/paid/failed/expired/cancelled/refunded
+	ID          uint                 `gorm:"primaryKey" json:"id"`
+	OrderNo     string               `gorm:"size:32;uniqueIndex" json:"order_no"`
+	UserID      uint                 `gorm:"index;not null" json:"user_id"`
+	Provider    enum.PaymentProvider `gorm:"size:16" json:"provider"` // card / epusdt / wechat / alipay
+	AmountCents int64                `gorm:"default:0" json:"amount_cents"`
+	Product     string               `gorm:"size:128" json:"product"`
+	Status      enum.OrderStatus     `gorm:"size:16;default:pending;index" json:"status"` // pending/paid/failed/expired/cancelled/refunded
 	// Distributor attribution (DS-1): brought in from the card batch or product at redemption/order time, 0=self-operated.
 	DistributorID uint `gorm:"default:0;index" json:"distributor_id"`
 	// Auto-grant policy on credit (used by online payments; card codes use the batch's own): add_quota/extend_days, empty = no auto grant.

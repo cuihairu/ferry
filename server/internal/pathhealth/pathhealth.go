@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -103,13 +104,13 @@ func Evaluate(db *gorm.DB, paths []storage.Path, now time.Time) map[uint]string 
 				state = Worst(state, Degraded) // endpoint row gone: cannot carry traffic
 				continue
 			}
-			if n.Status == "offline" || n.PoolState == "suspended" {
+			if n.Status == enum.NodeStatusOffline || n.PoolState == "suspended" {
 				state = Worst(state, Degraded)
 			}
 		}
 		if p.RelayNodeID != nil {
 			if n, ok := nodes[*p.RelayNodeID]; ok &&
-				(n.Status == "offline" || n.PoolState == "suspended") {
+				(n.Status == enum.NodeStatusOffline || n.PoolState == "suspended") {
 				state = Worst(state, Degraded)
 			}
 		}

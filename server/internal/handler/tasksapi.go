@@ -63,7 +63,7 @@ func registerTaskConsumers(h *Handler, mgr *tasks.Manager) {
 			if err := db.First(&n, t.RefID).Error; err != nil {
 				return err
 			}
-			if n.Role != "entry" && n.Role != "both" {
+			if !n.Role.IsEntry() {
 				return errors.New("node is not an entry")
 			}
 			return nil

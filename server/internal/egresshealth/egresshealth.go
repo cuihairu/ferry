@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -91,7 +92,7 @@ func Evaluate(db *gorm.DB, nodes []storage.Node, now time.Time) map[uint]string 
 
 	out := make(map[uint]string, len(nodes))
 	for _, n := range nodes {
-		if !n.Enabled || n.Status == "offline" {
+		if !n.Enabled || n.Status == enum.NodeStatusOffline {
 			out[n.ID] = Off
 			continue
 		}

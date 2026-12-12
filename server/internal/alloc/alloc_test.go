@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/notify"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
@@ -33,7 +34,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 // seedNode stores one node; mutate changes fields before storing (capacity/cost/line tier and other scoring inputs).
 func seedNode(t *testing.T, db *gorm.DB, name, role, direction string, mutate func(*storage.Node)) storage.Node {
 	t.Helper()
-	n := storage.Node{Name: name, Token: "tok-" + name, Role: role, Direction: direction, Enabled: true}
+	n := storage.Node{Name: name, Token: "tok-" + name, Role: enum.NodeRole(role), Direction: direction, Enabled: true}
 	if mutate != nil {
 		mutate(&n)
 	}

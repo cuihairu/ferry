@@ -64,7 +64,7 @@ func TestGoldenSubscriptions(t *testing.T) {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		got.SingboxOf[nodes[i].Protocol] = keys
+		got.SingboxOf[string(nodes[i].Protocol)] = keys
 	}
 	var err error
 	if got.PackV2Ray, err = PackV2Ray(entries, []string{"公告一", "公告二"}); err != nil {

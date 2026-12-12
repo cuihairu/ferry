@@ -100,7 +100,7 @@ func (h *Handler) nodeStatus(c *gin.Context) {
 		return
 	}
 	out := nodeStatus{Agent: nodeAgentStatus{
-		Status:      n.Status,
+		Status:      string(n.Status),
 		LastSeen:    n.LastSeen,
 		Enabled:     n.Enabled,
 		Maintenance: n.Maintenance,
@@ -127,7 +127,7 @@ func (h *Handler) nodeStatus(c *gin.Context) {
 			PID:       proc.PID,
 			Restarts:  proc.Restarts,
 			UpdatedAt: proc.UpdatedAt,
-			Role:      n.Role,
+			Role:      string(n.Role),
 			PoolState: n.PoolState,
 			Version:   proc.Version,
 		}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/model"
 	"github.com/cuihairu/ferry/server/internal/recovery"
 	"github.com/cuihairu/ferry/server/internal/storage"
@@ -589,7 +590,10 @@ func applyMetaInput(n *storage.Node, in *model.NodeInput) {
 			provided = true
 		}
 	}
-	set(&n.Role, in.Role)
+	if in.Role != "" {
+		n.Role = enum.NodeRole(strings.TrimSpace(string(in.Role)))
+		provided = true
+	}
 	set(&n.Direction, in.Direction)
 	set(&n.LineType, in.LineType)
 	set(&n.Region, in.Region)
@@ -625,7 +629,7 @@ func validateNodeInput(in *model.NodeInput, creating bool) error {
 	if in.Port < 1 || in.Port > 65535 {
 		return errors.New("port must be 1-65535")
 	}
-	if !model.ValidProtocol(in.Protocol) {
+	if !model.ValidProtocol(string(in.Protocol)) {
 		return errors.New("protocol must be one of vless/vmess/trojan/shadowsocks/hysteria2")
 	}
 	if err := validateNodeConfig(in); err != nil {
@@ -634,12 +638,10 @@ func validateNodeInput(in *model.NodeInput, creating bool) error {
 	if strings.TrimSpace(in.Config) != "" && !json.Valid([]byte(in.Config)) {
 		return errors.New("config must be valid JSON")
 	}
-	for _, v := range []string{in.Role} {
-		switch v {
-		case "", "entry", "landing", "both":
-		default:
-			return errors.New("role must be entry/landing/both")
-		}
+	switch in.Role {
+	case "", enum.NodeRoleEntry, enum.NodeRoleLanding, enum.NodeRoleBoth:
+	default:
+		return errors.New("role must be entry/landing/both")
 	}
 	switch in.Direction {
 	case "", "out", "in", "both":

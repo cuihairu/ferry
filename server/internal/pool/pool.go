@@ -223,7 +223,7 @@ func Suspend(db *gorm.DB, nodeID uint, logger *log.Logger) (storage.Node, error)
 	if err := db.First(&n, nodeID).Error; err != nil {
 		return storage.Node{}, err
 	}
-	if n.Role != "entry" && n.Role != "both" {
+	if !n.Role.IsEntry() {
 		return storage.Node{}, errors.New("node is not an entry")
 	}
 	if n.PoolState == StateSuspended {

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
 
@@ -26,7 +27,7 @@ func TestClashEntryOfValidationErrors(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			_, _, err := clashEntryOf(&storage.Node{Name: "n", Address: "a", Port: 443,
-				Protocol: c.protocol, Config: c.config})
+				Protocol: enum.Protocol(c.protocol), Config: c.config})
 			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
 				t.Fatalf("err = %v; want contains %q", err, c.wantErr)
 			}

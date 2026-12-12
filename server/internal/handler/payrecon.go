@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/herald"
 	"github.com/cuihairu/ferry/server/internal/ringlog"
 	"github.com/cuihairu/ferry/server/internal/storage"
@@ -96,10 +97,10 @@ func (h *Handler) listReconcile(c *gin.Context) {
 	rows := make([]reconcileRow, 0, len(orders))
 	for _, o := range orders {
 		row := byNo[o.OrderNo]
-		if o.Status == "paid" || o.Status == "refunded" {
+		if o.Status.Settled() {
 			if len(row.Transactions) == 0 {
 				note := "缺支付流水"
-				if o.Status == "refunded" {
+				if o.Status == enum.OrderStatusRefunded {
 					note = "已退款但缺支付流水"
 				}
 				row.Missing = append(row.Missing, note)
@@ -108,7 +109,7 @@ func (h *Handler) listReconcile(c *gin.Context) {
 				row.Missing = append(row.Missing, "缺发放")
 			}
 		}
-		if o.Status == "pending" && len(row.Transactions) > 0 {
+		if o.Status == enum.OrderStatusPending && len(row.Transactions) > 0 {
 			row.Missing = append(row.Missing, "有流水未结算")
 		}
 		rows = append(rows, *row)

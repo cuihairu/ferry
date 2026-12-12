@@ -1,11 +1,15 @@
 package model
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/cuihairu/ferry/server/internal/enum"
+)
 
 func TestValidProtocol(t *testing.T) {
-	valid := []string{ProtoVless, ProtoVmess, ProtoTrojan, ProtoShadowsocks, ProtoHysteria2}
+	valid := []enum.Protocol{ProtoVless, ProtoVmess, ProtoTrojan, ProtoShadowsocks, ProtoHysteria2}
 	for _, p := range valid {
-		if !ValidProtocol(p) {
+		if !ValidProtocol(string(p)) {
 			t.Errorf("ValidProtocol(%q) = false; want true", p)
 		}
 	}

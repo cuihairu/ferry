@@ -79,7 +79,7 @@ func ApplyFilter(entries []Entry, f Filter) []Entry {
 		if len(f.Regions) > 0 && !containsString(f.Regions, e.Node.Region) {
 			continue
 		}
-		if len(f.Protocols) > 0 && !containsString(f.Protocols, e.Node.Protocol) {
+		if len(f.Protocols) > 0 && !containsString(f.Protocols, string(e.Node.Protocol)) {
 			continue
 		}
 		if len(f.Labels) > 0 {

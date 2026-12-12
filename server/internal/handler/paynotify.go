@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/payment"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -64,7 +65,7 @@ func (h *Handler) settlePayment(provider string, cb payment.Callback) (gin.H, er
 			}
 			return err
 		}
-		if order.Provider != provider {
+		if string(order.Provider) != provider {
 			return fmt.Errorf("订单渠道不符: %s", order.Provider)
 		}
 		if cb.AmountCents != order.AmountCents {
@@ -78,7 +79,7 @@ func (h *Handler) settlePayment(provider string, cb payment.Callback) (gin.H, er
 			Count(&dup).Error; err != nil {
 			return err
 		}
-		if dup > 0 || order.Status == "paid" {
+		if dup > 0 || order.Status == enum.OrderStatusPaid {
 			out = gin.H{"status": "ok", "idempotent": true}
 			return nil
 		}

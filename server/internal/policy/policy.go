@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -104,7 +105,7 @@ func nodeRejection(n storage.Node, eff storage.PolicyConstraints) string {
 	// Node health tiers (F-0291): offline -> degraded, suspended -> worse.
 	// min_health=healthy keeps only fully healthy entries; degraded still
 	// serves offline ones (the probe pipeline may recover them).
-	if eff.MinHealth == "healthy" && (n.Status == "offline" || n.PoolState == "suspended") {
+	if eff.MinHealth == "healthy" && (n.Status == enum.NodeStatusOffline || n.PoolState == "suspended") {
 		return "below min health"
 	}
 	if eff.MinHealth == "degraded" && n.PoolState == "suspended" {

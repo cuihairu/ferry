@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/server/internal/cloudprov"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/herald"
 	"github.com/cuihairu/ferry/server/internal/oper"
 	"github.com/cuihairu/ferry/server/internal/pathhealth"
@@ -362,7 +363,7 @@ func (s *Service) CheckNode(nodeID uint, now time.Time) (Health, error) {
 	if err := s.db.First(&node, nodeID).Error; err != nil {
 		return Health{}, err
 	}
-	h := Health{AgentOnline: node.Status == "online"}
+	h := Health{AgentOnline: node.Status == enum.NodeStatusOnline}
 	if node.LastSeen != nil && !node.LastSeen.After(now) && now.Sub(*node.LastSeen) <= s.window {
 		h.HeartbeatFresh = true
 	}

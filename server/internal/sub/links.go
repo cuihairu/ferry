@@ -50,7 +50,7 @@ func ShareLink(n *storage.Node) (string, error) {
 
 // shareLink is ShareLink with the remark given explicitly (the subscription side carries the region and the latency, E-19).
 func shareLink(n *storage.Node, remark string) (string, error) {
-	p, err := protocol.Lookup(n.Protocol)
+	p, err := protocol.Lookup(string(n.Protocol))
 	if err != nil {
 		return "", err
 	}

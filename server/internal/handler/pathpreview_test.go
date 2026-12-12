@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
 
@@ -21,7 +22,7 @@ func TestPathCandidatePreview(t *testing.T) {
 		n := storage.Node{
 			Name: name, Address: name + ".example.com", Port: 443, Protocol: "vless",
 			Token: name, Enabled: true, Status: "online", PoolState: "active",
-			Role: role, Direction: direction, Region: region, ISP: isp,
+			Role: enum.NodeRole(role), Direction: direction, Region: region, ISP: isp,
 			Capabilities: storage.MustJSON(caps),
 		}
 		if err := db.Create(&n).Error; err != nil {

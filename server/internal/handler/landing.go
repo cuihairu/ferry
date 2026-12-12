@@ -78,7 +78,7 @@ func (h *Handler) createLanding(c *gin.Context) {
 		fail(c, http.StatusBadRequest, errors.New("landing node not found"))
 		return
 	}
-	if landing.Role != "landing" && landing.Role != "both" {
+	if !landing.Role.IsLanding() {
 		fail(c, http.StatusBadRequest, errors.New("landing node must have landing role"))
 		return
 	}
@@ -101,7 +101,7 @@ func (h *Handler) createLanding(c *gin.Context) {
 			fail(c, http.StatusBadRequest, errors.New("entry node not found"))
 			return
 		}
-		if entry.Role != "entry" && entry.Role != "both" {
+		if !entry.Role.IsEntry() {
 			fail(c, http.StatusBadRequest, errors.New("entry node must have entry role"))
 			return
 		}

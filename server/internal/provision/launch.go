@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/secret"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
@@ -116,8 +117,8 @@ func (m *Manager) prepareNode(name string, tpl storage.ProvisionTemplate, newTok
 		Protocol:          "vless",
 		Enabled:           true,
 		Token:             token,
-		Status:            "provisioning",
-		Role:              tpl.Role,
+		Status:            enum.NodeStatusProvisioning,
+		Role:              enum.NodeRole(tpl.Role),
 		Direction:         tpl.Direction,
 		LineType:          tpl.LineType,
 		Region:            tpl.Region,

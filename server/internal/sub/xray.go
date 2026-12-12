@@ -24,7 +24,7 @@ import (
 // explicitly -- single-point conversion has no skip semantics (only the
 // subscription packing surface skips).
 func XrayOutboundOf(n *storage.Node) (map[string]any, error) {
-	p, err := protocol.Lookup(n.Protocol)
+	p, err := protocol.Lookup(string(n.Protocol))
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +50,7 @@ func XrayOutboundOf(n *storage.Node) (map[string]any, error) {
 func PackXray(entries []Entry) (string, error) {
 	out := make([]map[string]any, 0, len(entries))
 	for i := range entries {
-		p, err := protocol.Lookup(entries[i].Node.Protocol)
+		p, err := protocol.Lookup(string(entries[i].Node.Protocol))
 		if err != nil {
 			return "", fmt.Errorf("node %s: %w", entries[i].Node.Name, err)
 		}

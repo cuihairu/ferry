@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -107,7 +108,7 @@ func TestResolveMergePrecedence(t *testing.T) {
 func TestApplyConstraints(t *testing.T) {
 	mk := func(name, region, isp, line, status, pool string, bw int, price, monthly int64) storage.Node {
 		return storage.Node{Name: name, Region: region, ISP: isp, LineType: line,
-			Status: status, PoolState: pool, BwDownMbps: bw,
+			Status: enum.NodeStatus(status), PoolState: pool, BwDownMbps: bw,
 			TrafficPriceCents: price, MonthlyCostCents: monthly}
 	}
 	nodes := []storage.Node{

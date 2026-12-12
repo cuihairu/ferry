@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/protocol"
 )
 
@@ -13,11 +14,11 @@ import (
 // (UDP 443) and the managed kernel is the hysteria2-server binary (open-source
 // selection: AGPL-3.0, hosted process-isolated only, its source is never imported).
 const (
-	ProtoVless       = "vless"
-	ProtoVmess       = "vmess"
-	ProtoTrojan      = "trojan"
-	ProtoShadowsocks = "shadowsocks"
-	ProtoHysteria2   = "hysteria2"
+	ProtoVless       = enum.ProtoVless
+	ProtoVmess       = enum.ProtoVmess
+	ProtoTrojan      = enum.ProtoTrojan
+	ProtoShadowsocks = enum.ProtoShadowsocks
+	ProtoHysteria2   = enum.ProtoHysteria2
 )
 
 // ValidProtocol reports whether a protocol is in the supported range (since the
@@ -33,26 +34,26 @@ func ValidProtocol(p string) bool {
 
 // NodeInput is the request payload for creating/updating a node.
 type NodeInput struct {
-	Name     string `json:"name"`
-	Address  string `json:"address"`
-	Port     int    `json:"port"`
-	Protocol string `json:"protocol"`
-	Config   string `json:"config"`
-	Enabled  *bool  `json:"enabled,omitempty"`
+	Name     string        `json:"name"`
+	Address  string        `json:"address"`
+	Port     int           `json:"port"`
+	Protocol enum.Protocol `json:"protocol"`
+	Config   string        `json:"config"`
+	Enabled  *bool         `json:"enabled,omitempty"`
 	// Maintenance marks a planned window (F-0206): the node stays out of
 	// scheduling but keeps reporting; probes still run and alerts are hushed.
 	Maintenance *bool `json:"maintenance,omitempty"`
 	// Registration metadata (entry and load-balancing design §C.3/C.6): the
 	// agent reports initial values at enrollment, the panel may change them and
 	// wins; empty string = DB default on create, keep the old value on update.
-	Role       string `json:"role,omitempty"`      // entry/landing/both
-	Direction  string `json:"direction,omitempty"` // out/in/both
-	LineType   string `json:"line_type,omitempty"` // line type, free text
-	Region     string `json:"region,omitempty"`    // region, failure aggregation dimension
-	City       string `json:"city,omitempty"`
-	Datacenter string `json:"datacenter,omitempty"`
-	ISP        string `json:"isp,omitempty"` // ISP, failure aggregation dimension
-	ASN        string `json:"asn,omitempty"` // autonomous system number (F-0207)
+	Role       enum.NodeRole `json:"role,omitempty"`      // entry/landing/both
+	Direction  string        `json:"direction,omitempty"` // out/in/both
+	LineType   string        `json:"line_type,omitempty"` // line type, free text
+	Region     string        `json:"region,omitempty"`    // region, failure aggregation dimension
+	City       string        `json:"city,omitempty"`
+	Datacenter string        `json:"datacenter,omitempty"`
+	ISP        string        `json:"isp,omitempty"` // ISP, failure aggregation dimension
+	ASN        string        `json:"asn,omitempty"` // autonomous system number (F-0207)
 	// ProviderID links the node to its owning cloud Provider (F-0207): nil keeps
 	// the current value, 0 clears the link, >0 must reference an existing row.
 	ProviderID *uint  `json:"provider_id,omitempty"`

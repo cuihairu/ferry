@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/herald"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
@@ -496,7 +497,7 @@ func TestReconcileSummaryWholeLedger(t *testing.T) {
 			status, amount = "refunded", 200
 		}
 		no := fmt.Sprintf("w-o%03d", i)
-		orders = append(orders, storage.PaymentOrder{OrderNo: no, UserID: 1, Provider: "epusdt", AmountCents: amount, Status: status, PaidAt: &now})
+		orders = append(orders, storage.PaymentOrder{OrderNo: no, UserID: 1, Provider: "epusdt", AmountCents: amount, Status: enum.OrderStatus(status), PaidAt: &now})
 		txns = append(txns, storage.PaymentTransaction{OrderNo: no, Provider: "epusdt", ExternalID: no, AmountCents: amount})
 		grants = append(grants, storage.Grant{OrderNo: no, UserID: 1, GrantType: "add_quota", GrantValue: 1})
 	}

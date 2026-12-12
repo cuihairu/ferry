@@ -9,6 +9,7 @@ import (
 	"log"
 	"strings"
 
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/protocol"
 	"github.com/cuihairu/ferry/server/internal/storage"
 )
@@ -20,7 +21,7 @@ import (
 // (same convention as config.push); callers must invoke it from a goroutine.
 func (h *Handler) pipelineDeploy(nodeID uint) {
 	var n storage.Node
-	if err := h.db.First(&n, nodeID).Error; err != nil || n.Status != "provisioning" {
+	if err := h.db.First(&n, nodeID).Error; err != nil || n.Status != enum.NodeStatusProvisioning {
 		return
 	}
 	if strings.TrimSpace(n.Config) == "" || n.Config == "{}" {
@@ -32,7 +33,7 @@ func (h *Handler) pipelineDeploy(nodeID uint) {
 	if applied > 0 {
 		return
 	}
-	proc, kind := procForProtocol(n.Protocol)
+	proc, kind := procForProtocol(string(n.Protocol))
 	row, _, err := h.pusher.Push(nodeID, proc, kind, n.Config)
 	if err != nil {
 		h.setProvisionNote(nodeID, "配置下发失败: "+err.Error())

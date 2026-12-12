@@ -139,7 +139,7 @@ func packClash(entries []Entry, notes []string, meta bool) (string, error) {
 
 // clashEntryOf renders the clash proxy entry through the protocol registry; ErrNotSupported returns skip.
 func clashEntryOf(n *storage.Node) (entry any, skip bool, err error) {
-	p, err := protocol.Lookup(n.Protocol)
+	p, err := protocol.Lookup(string(n.Protocol))
 	if err != nil {
 		return nil, false, err
 	}

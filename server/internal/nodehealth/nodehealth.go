@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/cuihairu/ferry/packages/agentproto"
+	"github.com/cuihairu/ferry/server/internal/enum"
 	"github.com/cuihairu/ferry/server/internal/storage"
 	"gorm.io/gorm"
 )
@@ -144,7 +145,7 @@ func EvaluateWithReason(db *gorm.DB, nodes []storage.Node, now time.Time) map[ui
 	out := make(map[uint]HealthWithReason, len(nodes))
 	for _, n := range nodes {
 		switch {
-		case !n.Enabled || n.Status == "offline":
+		case !n.Enabled || n.Status == enum.NodeStatusOffline:
 			reason := "node disabled by operator"
 			if n.Enabled {
 				reason = "agent offline (no heartbeat)"

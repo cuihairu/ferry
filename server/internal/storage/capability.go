@@ -33,7 +33,7 @@ func StaticCaps(n Node) []string {
 			return out
 		}
 	}
-	return agentproto.DeriveCapsFromMeta(agentproto.NodeMeta{Role: n.Role})
+	return agentproto.DeriveCapsFromMeta(agentproto.NodeMeta{Role: string(n.Role)})
 }
 
 // DynamicState returns the latest agent-reported runtime capability state
