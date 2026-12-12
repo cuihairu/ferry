@@ -1,0 +1,19 @@
+# 订阅边缘:把 sub.example.com 指到面板,但链接里不出现面板 IP。
+# 用法:
+#   cp wrangler.sub-edge.toml.example wrangler.toml
+#   npx wrangler deploy
+name = "ferry-sub-edge"
+main = "sub-edge-worker.js"
+compatibility_date = "2025-06-01"
+
+# 只接管这一个 hostname;其它路径由 Worker 内部 404,不落静态资源。
+routes = [
+  { pattern = "sub.example.com/*", zone_name = "example.com" },
+]
+
+[vars]
+# 面板真实地址(必须带 https,证书有效)。改这一行就能换机,不用改任何订阅链接。
+ORIGIN = "https://panel.example.com"
+
+# 不要把 token 写进日志:不要为这个 Worker 配置 Logpush / Tail。
+# 该 hostname 也不要启用 Web Analytics。

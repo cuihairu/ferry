@@ -27,6 +27,21 @@ docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
 
 `payments/` 是编译进 `ferry-server` 的 Go 库（无 `main`），不经此 compose。
 
+## Cloudflare Worker 边缘接入（合规用法）
+
+想把面板真实 IP 从订阅链接里拿掉、或给入口加一层 CDN 前置，用
+[cloudflare/](cloudflare/README.md) 下的两个 Worker：
+
+- `sub-edge-worker.js`：订阅反代，只放行 `/sub/` 前缀，换机只改一个变量；
+- `entry-ws-worker.js`：入口 WS 前置，非 WebSocket 请求回伪装页。
+
+两者都只反代**你自己的源站**，不做通用隧道、不承载代理流量（Cloudflare 条款禁止
+把 Workers 当代理用，详见该目录 README 的「合规边界」）。免费版额度够几十用户规模；
+硬限制是 UDP（hysteria2/QUIC 过不去）与自定义端口。
+
+部署前务必把 Cloudflare 网段加进 `FERRY_TRUSTED_PROXIES`，否则面板的订阅限流、
+登录锁定与审计会把所有用户算成同一个 CF 出口 IP。
+
 ## compose 真部署冒烟
 
 ```sh

@@ -1,0 +1,22 @@
+# 入口 WS 前置:把 entry.example.com 的 WebSocket 转发到你自己的入口节点。
+# 用法:
+#   cp wrangler.entry-ws.toml.example wrangler.toml
+#   npx wrangler deploy
+name = "ferry-entry-ws"
+main = "entry-ws-worker.js"
+compatibility_date = "2025-06-01"
+
+routes = [
+  { pattern = "entry.example.com/*", zone_name = "example.com" },
+]
+
+[vars]
+# 入口节点的真实地址(证书必须有效,CF → 源站走 TLS)。
+ORIGIN = "https://entry.example.com"
+
+# 非 WebSocket 请求的伪装回退:留空返回一张静态 "Welcome to nginx!" 页;
+# 填一个普通网站地址则 302 过去。
+CAMOUFLAGE_URL = "https://example.com/"
+
+# 上限提醒:Workers 免费版 100,000 请求/天、10ms CPU/请求;
+# WebSocket 建连算 1 次请求,消息不计。UDP(hysteria2/QUIC)无法经过 CF。
