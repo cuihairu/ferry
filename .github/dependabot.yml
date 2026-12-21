@@ -7,12 +7,16 @@
 # was set to 0.
 # Security alerts are independent of version updates and are unaffected; once vitepress 2 stable drops
 # the override, npm updates can be re-enabled.
-# Supplement (2026-11-22 review, run 44959739326): npm's security-update job also goes red — it looks for
-# /package.json under directory: /, and the root has no such file (a pnpm workspace root only has
-# pnpm-workspace.yaml), so the updater aborts with "/package.json not found". This failure does not affect
-# alerts: the scanner opens/closes them automatically based on whether the lockfile contains vulnerable
-# versions, and fixes come from editing the override by hand (the vite 6.4.6 batch already wrapped up with
-# 0 open alerts). That red run is the known symptom of the limitation, nothing to do.
+# Supplement (2026-11-22 review, run 44959739326): npm's security-update job also went red — it looked
+# for /package.json under directory: /, and the root has no such file (a pnpm workspace root only has
+# pnpm-workspace.yaml). This failure does not affect alerts: the scanner opens/closes them automatically
+# based on whether the lockfile contains vulnerable versions, and fixes come from editing the override by
+# hand (the vite 6.4.6 batch already wrapped up with 0 open alerts). That red run was the known symptom
+# of the limitation, nothing to do.
+# Supplement (2026-12-21 fix, run 50085700037): directory: / was replaced with the two real npm
+# manifests (/dash, /panel). With no root manifest the version-update job keeps failing with
+# "/package.json not found"; pointing at the actual directories ends that noise while keeping the
+# open-pull-requests-limit: 0 (security-only) behaviour the note above describes.
 #
 # The six gomod modules keep the account default behavior: weekly + a go_modules group for everything.
 version: 2
@@ -31,8 +35,16 @@ updates:
       go_modules:
         patterns:
           - "*"
+  # The repo root has no package.json; the npm manifests live in dash/ and
+# panel/. Scanning / made Dependabot fail with "/package.json not found".
   - package-ecosystem: npm
-    directory: /
+    directory: /dash
+    open-pull-requests-limit: 0
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: npm
+    directory: /panel
     open-pull-requests-limit: 0
     schedule:
       interval: weekly
