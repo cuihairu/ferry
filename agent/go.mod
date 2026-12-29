@@ -9,7 +9,7 @@ replace github.com/cuihairu/ferry/packages/agentproto => ../packages/agentproto
 require (
 	github.com/cuihairu/ferry/packages/agentproto v0.0.0
 	github.com/gorilla/websocket v1.5.3
-	github.com/quic-go/quic-go v0.66.0
+	github.com/quic-go/quic-go v0.67.0
 	github.com/shirou/gopsutil/v4 v4.26.11
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
